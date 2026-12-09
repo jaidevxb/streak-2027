@@ -25,6 +25,7 @@
       <ul>
         <li id="t-gh"><span class="box"></span><b>Commit</b><span class="v"></span></li>
         <li id="t-lc"><span class="box"></span><b>LeetCode</b><span class="v"></span></li>
+        <li id="t-li"><span class="box"></span><b>LinkedIn, this week</b><span class="v"></span></li>
       </ul>
       <p class="left" id="left"></p>
     </div>
@@ -42,6 +43,19 @@
 
   <section class="band figures" id="figures"></section>
 
+  <section class="band weekly">
+    <div class="weekly-head">
+      <h2>One LinkedIn post a week</h2>
+      <p id="li-count"></p>
+    </div>
+    <div class="weeks" id="weeks"></div>
+    <div class="share">
+      <button type="button" id="dl-this">Download this week's image</button>
+      <button type="button" id="dl-last">Download last week's image</button>
+      <p>To log a post, send its link to your Telegram bot. It shows up here within 2 hours.</p>
+    </div>
+  </section>
+
   <section class="band heat">
     <div class="heat-row">
       <h2>GitHub contributions per day</h2>
@@ -58,6 +72,12 @@
   </section>
 
   <section class="band lower">
+    <div>
+      <h2>Committed lately</h2>
+      <table class="commits">
+        <tbody id="commits"></tbody>
+      </table>
+    </div>
     <div>
       <h2>Solved lately</h2>
       <table class="solves">

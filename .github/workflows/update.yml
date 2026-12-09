@@ -32,6 +32,9 @@ jobs:
         env:
           # Repo secret GH_PAT (scope: read:user) so private-repo contributions count.
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          # Optional: lets the bot log LinkedIn post links you send it.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
       # Committed by github-actions[bot], so it does NOT count toward your own green squares.
       - name: Save data.json

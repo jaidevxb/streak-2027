@@ -219,3 +219,49 @@ tr:first-child td, tr:first-child th { border-top: 1px solid var(--ink); }
 .heat-key .c { width: 12px; }
 .heat-key span { margin: 0 4px; }
 .heat-key .gap { margin: 0 8px; }
+
+/* ---------- weekly LinkedIn ---------- */
+.today li.later .v { color: var(--grey); }
+.weekly { border-top: 3px solid var(--ink); }
+.weekly-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.weekly-head p { margin: 0; color: var(--grey); font-size: 15px; }
+.weeks { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.wk { display: block; position: relative; aspect-ratio: 1; border: 1.5px solid var(--grey); border-radius: 2px; }
+.wk.future { border-color: var(--faint); }
+.wk.now { border: 2px solid var(--ink); }
+.wk.posted { border-color: var(--ink); }
+.wk svg { position: absolute; inset: -20% -10% 0 0; overflow: visible; }
+.wk path { fill: none; stroke: var(--marker); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 22px; }
+.share button {
+  font: 600 15px "Archivo", system-ui, sans-serif;
+  height: 44px;
+  padding: 0 18px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.share button:hover { background: var(--ink); color: var(--paper); }
+.share button:focus-visible { outline: 2px solid var(--marker); outline-offset: 2px; }
+.share button:disabled { opacity: 0.4; cursor: default; background: var(--paper); color: var(--ink); }
+.share p { margin: 0; color: var(--grey); font-size: 14px; }
+
+/* ---------- lower, three tables ---------- */
+.lower { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 0.9fr); gap: 44px; }
+.commits, .solves { table-layout: fixed; }
+.commits td:first-child { width: 64px; color: var(--grey); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.solves td:first-child { width: 64px; }
+.commits td:last-child { width: 110px; text-align: right; color: var(--grey); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.commits a, .solves a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: none; padding-right: 10px; }
+.commits a:hover { text-decoration: underline; text-decoration-color: var(--marker); text-underline-offset: 3px; }
+
+@media (max-width: 1100px) {
+  .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lower > div:last-child { grid-column: 1 / -1; max-width: 520px; }
+}
+@media (max-width: 760px) {
+  .lower { grid-template-columns: minmax(0, 1fr); }
+  .weeks { grid-template-columns: repeat(18, minmax(0, 1fr)); }
+}
