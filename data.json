@@ -1,8 +1,9 @@
 {
-  "updatedAt": "2026-12-09T11:00:27.228Z",
+  "updatedAt": "2026-12-09T11:43:17.102Z",
   "github": {
     "days": {},
-    "total": 0
+    "total": 0,
+    "commits": {}
   },
   "leetcode": {
     "solved": {},
@@ -14,5 +15,11 @@
       "hard": 1,
       "ranking": 1188782
     }
+  },
+  "linkedin": {
+    "posts": {}
+  },
+  "telegram": {
+    "offset": 699923855
   }
 }
