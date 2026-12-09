@@ -43,6 +43,7 @@ All times are Indian Standard Time (`timezone` in `config.json`).
 | 9:00 PM daily | Sent only if the commit or the problem is still missing |
 | 11:00 PM daily | Last call, same rule |
 | 7:00 PM Sunday | Sent only if no LinkedIn post is logged this week |
+| 8:00 AM, 1 January | Kickoff message for day 1 |
 
 GitHub can start scheduled runs a few minutes late.
 

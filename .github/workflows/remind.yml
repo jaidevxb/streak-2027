@@ -6,12 +6,13 @@ on:
     - cron: "30 15 * * *" # 9:00 PM IST daily: commit + LeetCode check
     - cron: "30 17 * * *" # 11:00 PM IST daily: last call
     - cron: "30 13 * * 0" # 7:00 PM IST Sunday: weekly LinkedIn check
+    - cron: "30 2 1 1 *" # 8:00 AM IST on 1 January: kickoff message
   workflow_dispatch:
     inputs:
       mode:
         description: Which reminder
         type: choice
-        options: [daily, weekly]
+        options: [daily, weekly, kickoff]
         default: daily
       test:
         description: Send even if everything is done
@@ -46,6 +47,7 @@ jobs:
         run: >
           node scripts/remind.mjs
           ${{ (github.event.schedule == '30 13 * * 0' || inputs.mode == 'weekly') && '--weekly' || '' }}
+          ${{ (github.event.schedule == '30 2 1 1 *' || inputs.mode == 'kickoff') && '--kickoff' || '' }}
           ${{ inputs.test && '--test' || '' }}
 
       - name: Save data.json

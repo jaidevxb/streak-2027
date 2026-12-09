@@ -1,6 +1,7 @@
 // Telegram reminders. Run after fetch.mjs so data.json is fresh.
 //   node scripts/remind.mjs            daily check: nudges only if a box is still empty
 //   node scripts/remind.mjs --weekly   LinkedIn check: nudges only if this week has no post
+//   node scripts/remind.mjs --kickoff  1 January morning: start-of-year message
 //   --test      send even if everything is done (and outside the year)
 //   --dry-run   print the message instead of sending it
 //   --chat-id   print the chat id of whoever messaged the bot (for setup)
@@ -44,7 +45,18 @@ const both = (d) => ghCount(d) > 0 && lcList(d).length > 0;
 const site = config.site_url ? `\n${config.site_url}` : "";
 
 let text;
-if (args.has("--weekly")) {
+if (args.has("--kickoff")) {
+  if (today !== `${YEAR}-01-01` && !test) {
+    console.log("Kickoff only goes out on 1 January");
+    process.exit(0);
+  }
+  text = [
+    `Day 1 of ${YEAR}. The calendar is blank.`,
+    "Today: one commit and one LeetCode problem. Do both and today gets the first X.",
+    "And one LinkedIn post by Sunday.",
+    "I'll check in at 9 PM if a box is still empty.",
+  ].join("\n\n") + site;
+} else if (args.has("--weekly")) {
   const week = mondayOf(today);
   const post = data.linkedin?.posts?.[week];
   if (post && !test) {
