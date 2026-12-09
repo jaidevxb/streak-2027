@@ -1,4 +1,5 @@
-(async function () {
+{
+(async () => {
   const $ = (id) => document.getElementById(id);
   const DEMO = new URLSearchParams(location.search).has("demo");
 
@@ -12,7 +13,7 @@
   const FIRST = `${YEAR}-01-01`;
   const LAST = `${YEAR}-12-31`;
 
-  // ---------- dates ----------
+  // ---------- dates (YYYY-MM-DD strings, handled as UTC) ----------
   const dayKey = (date) =>
     new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
   const toUTC = (key) => new Date(key + "T00:00:00Z");
@@ -21,17 +22,16 @@
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  const fmtDay = (key, opts = { weekday: "short", month: "short", day: "numeric" }) =>
-    toUTC(key).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
+  const fmt = (key, opts) => toUTC(key).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
 
   const allDays = [];
   for (let d = FIRST; d <= LAST; d = addDays(d, 1)) allDays.push(d);
 
-  const today = DEMO ? `${YEAR}-08-15` : dayKey(new Date());
+  const today = DEMO ? `${YEAR}-08-14` : dayKey(new Date());
   const beforeYear = today < FIRST;
   const afterYear = today > LAST;
-  const effToday = afterYear ? LAST : today;
   const live = !beforeYear && !afterYear;
+  const effToday = afterYear ? LAST : today;
 
   // ---------- data ----------
   const data = DEMO ? demoData(effToday) : rawData;
@@ -45,14 +45,13 @@
   const both = (d) => gh(d) && lc(d);
 
   const elapsed = beforeYear ? [] : allDays.filter((d) => d <= effToday);
-  const past = elapsed.filter((d) => d !== today); // days that are already over
+  const past = elapsed.filter((d) => d !== today);
 
   function streaks(done) {
     let best = 0, run = 0;
     for (const d of elapsed) best = Math.max(best, (run = done(d) ? run + 1 : 0));
-    // if today isn't done yet, the streak is still alive from yesterday
     let i = elapsed.length - 1, cur = 0;
-    if (i >= 0 && elapsed[i] === today && !done(today)) i--;
+    if (i >= 0 && elapsed[i] === today && !done(today)) i--; // today isn't over yet
     while (i >= 0 && done(elapsed[i])) { cur++; i--; }
     return { cur, best, days: elapsed.filter(done).length };
   }
@@ -62,206 +61,174 @@
     .flatMap(([date, list]) => list.map((p) => ({ ...p, date })))
     .sort((a, b) => b.time - a.time);
 
-  const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
-  const dayTip = (d) =>
-    `${fmtDay(d)}\n${gh(d) ? "✓" : "✗"} ${plural(ghCount(d), "contribution")}\n${lc(d) ? "✓" : "✗"} ${plural(lcList(d).length, "problem")}` +
-    lcList(d).map((p) => `\n   ${p.title}`).join("");
-  const splitClass = (d) => (both(d) ? "s-both" : gh(d) ? "s-gh" : lc(d) ? "s-lc" : "");
+  const plural = (n, w) => `${n.toLocaleString("en-IN")} ${w}${n === 1 ? "" : "s"}`;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-  // ---------- theme ----------
-  const THEMES = {
-    midnight: ["#3fb950", "#ffa116"],
-    paper: ["#2f9e44", "#f76707"],
-    ocean: ["#38bdf8", "#a78bfa"],
-    sakura: ["#f472b6", "#fcd34d"],
-    mono: ["#ffffff", "#a3e635"],
-  };
-  const saved = (() => { try { return localStorage.getItem("theme"); } catch { return null; } })();
-  const setTheme = (name, persist) => {
-    if (!THEMES[name]) name = "midnight";
-    document.documentElement.dataset.theme = name;
-    if (persist) try { localStorage.setItem("theme", name); } catch {}
-    document.querySelectorAll("#themes button").forEach((b) => b.classList.toggle("on", b.dataset.name === name));
-  };
-  $("themes").innerHTML = Object.entries(THEMES)
-    .map(([name, [a, b]]) => `<button data-name="${name}" title="${name}" style="--a:${a};--b:${b}"></button>`)
-    .join("");
-  $("themes").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (b) setTheme(b.dataset.name, true);
-  });
-  setTheme(new URLSearchParams(location.search).get("theme") || saved || config.theme);
-
-  // ---------- top ----------
+  // ---------- header ----------
   $("year").textContent = YEAR;
   document.title = `Streak ${YEAR}`;
-  const synced = $("synced");
-  if (DEMO) synced.textContent = "demo data";
-  else if (data.updatedAt) {
-    synced.textContent = `synced ${ago(new Date(data.updatedAt))}`;
-    synced.title = new Date(data.updatedAt).toLocaleString();
-  } else synced.textContent = "not synced yet";
 
-  // ---------- hero ----------
-  function renderHero() {
-    if (beforeYear) {
-      const n = Math.round((toUTC(FIRST) - toUTC(today)) / 864e5);
-      $("eyebrow").textContent = "COUNTDOWN";
-      $("hero-num").textContent = n;
-      $("hero-caption").innerHTML = `days until ${YEAR}. <a href="?demo" style="color:inherit">Preview the board →</a>`;
-    } else if (afterYear) {
-      $("eyebrow").textContent = `${YEAR} · FINAL`;
-      $("hero-num").textContent = S.both.days;
-      $("hero-caption").innerHTML = `perfect days · best streak <b>${S.both.best}</b>`;
-    } else {
-      $("eyebrow").textContent = `DAY ${elapsed.length} OF ${allDays.length}`;
-      $("hero-num").textContent = S.both.cur;
-      $("hero-caption").innerHTML =
-        `day streak · best <b>${S.both.best}</b> · missed <b>${missed}</b>`;
-    }
-
-    // this week, Monday → Sunday
-    const week = $("week");
-    if (!live) week.hidden = true;
-    else {
-      const monday = addDays(today, -((toUTC(today).getUTCDay() + 6) % 7));
-      week.innerHTML = Array.from({ length: 7 }, (_, i) => {
-        const d = addDays(monday, i);
-        const inYear = d >= FIRST && d <= LAST;
-        const cls = d > today || !inYear ? "future" : `${splitClass(d)}${d === today ? " today" : !both(d) ? " missed" : ""}`;
-        return `<div class="d${d === today ? " is-today" : ""}">
-          <i class="c ${cls}" ${inYear ? `data-tip="${esc(dayTip(d))}"` : ""}></i>
-          <span>${fmtDay(d, { weekday: "narrow" })}</span></div>`;
-      }).join("");
-    }
-
-    // today's two checks
-    setStatus("gh", ghCount(today), (n) => plural(n, "contribution"), () => "Push something real.");
-    setStatus("lc", lcList(today).length, (n) => `${n} solved`, () => "Even an easy one counts.",
-      () => lcList(today).map((p) => p.title).join(", "));
+  if (beforeYear) {
+    const n = Math.round((toUTC(FIRST) - toUTC(today)) / 864e5);
+    $("streak").innerHTML = `<div class="n">${n}</div><p>${n === 1 ? "day" : "days"} until it starts. <a href="?demo" style="color:inherit">See it filled in</a></p>`;
+  } else if (afterYear) {
+    $("streak").innerHTML = `<div class="n">${S.both.days}</div><p>full days in ${YEAR}. Longest run <b>${S.both.best}</b>.</p>`;
+  } else {
+    $("streak").innerHTML = `<div class="n${S.both.cur ? "" : " red"}">${S.both.cur}</div>
+      <p>${S.both.cur === 1 ? "day" : "days"} in a row with both done. Best run <b>${S.both.best}</b>.</p>`;
   }
 
-  function setStatus(key, n, doneText, pendingSub, doneSub = () => "") {
-    const el = $(`st-${key}`);
-    if (!live) {
-      el.className = "status idle";
-      $(`st-${key}-value`).textContent = beforeYear ? "Starts Jan 1" : "Year over";
-      $(`st-${key}-sub`).textContent = "";
-      $(`st-${key}-mark`).textContent = "";
-      return;
-    }
-    el.className = `status ${n ? "done" : "pending"}`;
-    $(`st-${key}-value`).textContent = n ? doneText(n) : "Not yet";
-    $(`st-${key}-sub`).textContent = n ? doneSub() : pendingSub();
-    $(`st-${key}-mark`).textContent = n ? "✓" : "";
+  const tick = `<svg viewBox="0 0 26 26"><path pathLength="1" class="tk" d="M4 14 L10 21 L24 3" /></svg>`;
+  function setToday(id, n, doneText, todoText) {
+    const li = $(id);
+    li.className = !live ? "" : n ? "done" : "todo";
+    li.querySelector(".box").innerHTML = live && n ? tick : "";
+    li.querySelector(".v").textContent = !live ? "" : n ? doneText : todoText;
   }
+  $("today-date").textContent = live
+    ? fmt(today, { weekday: "long", day: "numeric", month: "long" })
+    : beforeYear
+      ? `Starts ${fmt(FIRST, { weekday: "long", day: "numeric", month: "long" })}`
+      : `${YEAR} is over`;
+  setToday("t-gh", ghCount(today), plural(ghCount(today), "contribution"), "not yet");
+  setToday("t-lc", lcList(today).length, lcList(today).map((p) => p.title).join(", "), "not yet");
 
-  function renderClock() {
-    const clock = $("clock");
-    if (!live) return (clock.textContent = "");
-    if (both(today)) {
-      clock.className = "clock win";
-      clock.innerHTML = `<b>Done for today.</b> See you tomorrow.`;
-      return;
-    }
+  function renderLeft() {
+    const el = $("left");
+    if (!live) return (el.textContent = "");
+    if (both(today)) return (el.innerHTML = "Both done. Today gets its X.");
     const p = Object.fromEntries(
-      new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+      new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
         .formatToParts(new Date())
         .map((x) => [x.type, Number(x.value)])
     );
-    const left = 86400 - (p.hour * 3600 + p.minute * 60 + p.second);
-    clock.className = "clock";
-    clock.innerHTML = `<b>${Math.floor(left / 3600)}h ${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}m</b> left today`;
+    const left = 1440 - (p.hour * 60 + p.minute);
+    el.innerHTML = `<b>${Math.floor(left / 60)}h ${String(left % 60).padStart(2, "0")}m</b> left today`;
   }
 
-  // ---------- board ----------
-  const startDow = toUTC(FIRST).getUTCDay(); // Sunday-first, like GitHub
-  const cols = Math.ceil((startDow + allDays.length) / 7);
-  const ghLevel = (n) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4);
+  // ---------- calendar ----------
+  function rng(seed) {
+    let s = seed % 2147483647 || 1;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+  // a slightly wobbly marker stroke between two corners of a 40x40 cell
+  function stroke(x1, y1, x2, y2, r) {
+    const j = () => (r() - 0.5) * 3.5;
+    const mx = (x1 + x2) / 2 + (r() - 0.5) * 7, my = (y1 + y2) / 2 + (r() - 0.5) * 7;
+    return `M${(x1 + j()).toFixed(1)} ${(y1 + j()).toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${(x2 + j()).toFixed(1)} ${(y2 + j()).toFixed(1)}`;
+  }
+  const RING = "M7 24 C3 10 22 3 33 9 C41 14 38 32 24 36 C12 39 4 31 6 20";
 
-  const MODES = {
-    both: {
-      legend: `<span><i class="c s-gh"></i>commit</span><span><i class="c s-lc"></i>problem</span><span><i class="c s-both"></i>both</span>`,
-      cell: (d) => ({ cls: splitClass(d) + (past.includes(d) && !both(d) ? " missed" : ""), tip: dayTip(d) }),
-    },
-    gh: {
-      legend: scale("gh"),
-      cell: (d) => ({ cls: `gh${ghLevel(ghCount(d))}`, tip: `${plural(ghCount(d), "contribution")}\n${fmtDay(d)}` }),
-    },
-    lc: {
-      legend: scale("lc"),
-      cell: (d) => ({
-        cls: `lc${Math.min(lcList(d).length, 4)}`,
-        tip: [`${plural(lcList(d).length, "problem")}\n${fmtDay(d)}`, ...lcList(d).map((p) => `   ${p.title} · ${difficulty[p.slug] ?? "?"}`)].join("\n"),
-      }),
-    },
-  };
-  function scale(k) {
-    return `<div class="legend scale"><span>less</span>${[0, 1, 2, 3, 4].map((l) => `<i class="c ${k}${l}"></i>`).join("")}<span>more</span></div>`;
+  function renderCalendar() {
+    let n = 0; // stroke counter for the draw-in stagger
+    const delay = () => `--t:${Math.min(n++ * 0.004, 1.4).toFixed(3)}s`;
+    const html = [];
+    for (let m = 0; m < 12; m++) {
+      const days = allDays.filter((d) => Number(d.slice(5, 7)) === m + 1);
+      const lead = (toUTC(days[0]).getUTCDay() + 6) % 7; // Monday first
+      const done = days.filter((d) => d <= effToday && !beforeYear);
+      const count = done.length ? `<small>${done.filter(both).length}/${done.length}</small>` : "";
+      const cells = days.map((d) => {
+        const r = rng(Number(d.replaceAll("-", "")));
+        const future = beforeYear || d > effToday;
+        const dow = (toUTC(d).getUTCDay() + 6) % 7;
+        const cls = ["day", future && "future", dow > 4 && "weekend", past.includes(d) && !both(d) && "missed"].filter(Boolean).join(" ");
+        let svg = "";
+        if (!future && gh(d)) svg += `<path pathLength="1" class="mk" style="${delay()}" d="${stroke(13, 34, 35, 12, r)}"/>`;
+        if (!future && lc(d)) svg += `<path pathLength="1" class="mk" style="${delay()}" d="${stroke(13, 12, 35, 34, r)}"/>`;
+        if (d === today && live) svg += `<path class="ring" d="${RING}"/>`;
+        const tip = future ? fmt(d, { weekday: "short", day: "numeric", month: "short" }) : dayTip(d);
+        return `<div class="${cls}" data-tip="${esc(tip)}"><span class="d">${Number(d.slice(8))}</span>${svg ? `<svg viewBox="0 0 40 40">${svg}</svg>` : ""}</div>`;
+      });
+      html.push(`<section class="month${done.length ? "" : " ahead"}">
+        <h3>${fmt(days[0], { month: "long" })}${count}</h3>
+        <div class="grid">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span class="dow">${x}</span>`).join("")}${'<div class="day pad"></div>'.repeat(lead)}${cells.join("")}</div>
+      </section>`);
+    }
+    $("cal").innerHTML = html.join("");
   }
 
-  function renderBoard(mode) {
-    const m = MODES[mode];
-    $("legend").innerHTML = m.legend;
-    const months = allDays
-      .map((d, i) => (d.endsWith("-01") ? `<span style="grid-column:${Math.floor((startDow + i) / 7) + 1}">${fmtDay(d, { month: "short" })}</span>` : ""))
-      .join("");
-    const cells = allDays
-      .map((d) => {
-        const { cls, tip } = m.cell(d);
-        const state = beforeYear || d > effToday ? " future" : d === today ? " today" : "";
-        return `<i class="c ${cls}${state}" data-tip="${esc(tip)}"></i>`;
-      })
-      .join("");
-    $("hm").innerHTML = `<div class="hm" style="--cols:${cols}">
-      <div class="months">${months}</div>
-      <div class="wdl"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
-      <div class="cells">${'<i class="c pad"></i>'.repeat(startDow)}${cells}</div>
-    </div>`;
-    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+  function dayTip(d) {
+    const lines = [fmt(d, { weekday: "long", day: "numeric", month: "long" })];
+    lines.push(gh(d) ? `Commit: ${plural(ghCount(d), "contribution")}` : "Commit: none");
+    lines.push(lc(d) ? `LeetCode: ${lcList(d).map((p) => p.title).join(", ")}` : "LeetCode: none");
+    return lines.join("\n");
   }
 
-  $("tabs").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (b) renderBoard(b.dataset.mode);
-  });
-
+  // ---------- figures + tables ----------
   function renderFigures() {
-    const fig = (v, label) => `<div><b>${v.toLocaleString()}</b><span>${label}</span></div>`;
+    const f = (v, label) => `<div><b>${v.toLocaleString("en-IN")}</b><span>${label}</span></div>`;
     $("figures").innerHTML =
-      fig(S.gh.cur, `commit streak · best ${S.gh.best}`) +
-      fig(S.lc.cur, `LeetCode streak · best ${S.lc.best}`) +
-      fig(data.github?.total ?? 0, `contributions in ${YEAR}`) +
-      fig(solves.length, `problems solved in ${YEAR}`);
+      f(S.both.days, "full days (X)") +
+      f(S.gh.days, `commit days, best run ${S.gh.best}`) +
+      f(S.lc.days, `problem days, best run ${S.lc.best}`) +
+      f(missed, "days missed") +
+      f(data.github?.total ?? 0, "contributions") +
+      f(solves.length, "problems solved");
   }
 
-  // ---------- lower ----------
-  function renderLower() {
+  // ---------- intensity heatmaps (GitHub-style, Sunday-first weeks) ----------
+  function renderHeatmaps() {
+    const startDow = toUTC(FIRST).getUTCDay();
+    const cols = Math.ceil((startDow + allDays.length) / 7);
+    const months = allDays
+      .map((d, i) => (d.endsWith("-01") ? `<span style="grid-column:${Math.floor((startDow + i) / 7) + 1}">${fmt(d, { month: "short" })}</span>` : ""))
+      .join("");
+    const build = (id, level, tip) => {
+      const cells = allDays.map((d) => {
+        const future = beforeYear || d > effToday;
+        const cls = `c ${level(d)}${future ? " future" : ""}${d === today && live ? " now" : ""}`;
+        return `<i class="${cls}" data-tip="${esc(tip(d))}"></i>`;
+      });
+      $(id).innerHTML = `<div class="months" style="--cols:${cols}">${months}</div>
+        <div class="cells" style="--cols:${cols}">${'<i class="c pad"></i>'.repeat(startDow)}${cells.join("")}</div>`;
+    };
+    const day = (d) => fmt(d, { weekday: "short", day: "numeric", month: "short" });
+    build(
+      "hm-gh",
+      (d) => { const n = ghCount(d); return `g${n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4}`; },
+      (d) => `${plural(ghCount(d), "contribution")}, ${day(d)}`
+    );
+    build(
+      "hm-lc",
+      (d) => { const n = lcList(d).length; return n ? `r${Math.min(n, 4)}` : "g0"; },
+      (d) => [`${plural(lcList(d).length, "problem")}, ${day(d)}`, ...lcList(d).map((p) => `${p.title} (${difficulty[p.slug] ?? "?"})`)].join("\n")
+    );
+  }
+
+  function renderTables() {
     $("solves").innerHTML = solves.length
       ? solves
           .slice(0, 10)
           .map((p) => {
             const diff = difficulty[p.slug] ?? "";
-            return `<li><span class="diff ${diff}">${diff || "–"}</span>
-              <a href="https://leetcode.com/problems/${encodeURIComponent(p.slug)}/" target="_blank" rel="noopener">${esc(p.title)}</a>
-              <time>${fmtDay(p.date, { month: "short", day: "numeric" })}</time></li>`;
+            return `<tr><td>${fmt(p.date, { day: "numeric", month: "short" })}</td>
+              <td><a href="https://leetcode.com/problems/${encodeURIComponent(p.slug)}/" target="_blank" rel="noopener">${esc(p.title)}</a></td>
+              <td class="${esc(diff)}">${esc(diff)}</td></tr>`;
           })
           .join("")
-      : `<li class="empty">Nothing yet. Your first ${YEAR} solve shows up here.</li>`;
+      : `<tr><td class="empty" colspan="3">Your first ${YEAR} solve will show up here.</td></tr>`;
 
     const by = { Easy: 0, Medium: 0, Hard: 0 };
     for (const p of solves) if (difficulty[p.slug] in by) by[difficulty[p.slug]]++;
-    const total = by.Easy + by.Medium + by.Hard;
-    $("bar").innerHTML =
-      `<div class="bar">${total ? Object.entries(by).filter(([, n]) => n).map(([k, n]) => `<i class="${k}" style="flex:${n}"></i>`).join("") : ""}</div>
-       <div class="bar-keys">${Object.entries(by).map(([k, n]) => `<div class="${k}"><b>${n}</b><span>${k.toLowerCase()}</span></div>`).join("")}</div>`;
-
-    const p = data.leetcode?.profile;
-    $("profile").innerHTML = p
-      ? `<b>${p.totalSolved}</b> solved · <b>${p.easy}</b> easy · <b>${p.medium}</b> medium · <b>${p.hard}</b> hard` +
-        (p.ranking ? `<br>Global rank <b>${p.ranking.toLocaleString()}</b>` : "")
-      : "Shows up after the first sync.";
+    const prof = data.leetcode?.profile;
+    const all = { Easy: prof?.easy, Medium: prof?.medium, Hard: prof?.hard };
+    const cell = (v) => (v == null ? "–" : v.toLocaleString("en-IN"));
+    $("totals").innerHTML =
+      `<tr><th></th><th style="text-align:right">${YEAR}</th><th style="text-align:right">All time</th></tr>` +
+      Object.keys(by).map((k) => `<tr><th class="${k}">${k}</th><td>${cell(by[k])}</td><td>${cell(all[k])}</td></tr>`).join("") +
+      `<tr><th>Total</th><td>${cell(solves.length)}</td><td>${cell(prof?.totalSolved)}</td></tr>` +
+      (prof?.ranking ? `<tr><th>Global rank</th><td></td><td>${cell(prof.ranking)}</td></tr>` : "");
   }
+
+  // ---------- sync line ----------
+  const synced = $("synced");
+  if (DEMO) synced.textContent = "Example data";
+  else if (data.updatedAt) {
+    const m = Math.round((Date.now() - new Date(data.updatedAt)) / 6e4);
+    synced.textContent = `Updated ${m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`}`;
+    synced.title = new Date(data.updatedAt).toLocaleString();
+  } else synced.textContent = "Not synced yet";
 
   // ---------- tooltip ----------
   const tip = $("tip");
@@ -270,52 +237,35 @@
     if (!t) return (tip.hidden = true);
     tip.textContent = t.dataset.tip;
     tip.hidden = false;
-    const r = t.getBoundingClientRect();
-    const w = tip.offsetWidth;
+    const r = t.getBoundingClientRect(), w = tip.offsetWidth;
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 10) + "px";
+    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + "px";
   });
   document.addEventListener("scroll", () => (tip.hidden = true), true);
 
-  // ---------- helpers ----------
-  function esc(s) {
-    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  }
-  function ago(date) {
-    const m = Math.round((Date.now() - date) / 6e4);
-    if (m < 1) return "just now";
-    if (m < 60) return `${m}m ago`;
-    if (m < 1440) return `${Math.round(m / 60)}h ago`;
-    return `${Math.round(m / 1440)}d ago`;
-  }
+  // ---------- example data for ?demo ----------
   function demoData(until) {
-    let seed = 11;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const r = rng(20270101);
     const probs = [["two-sum", "Two Sum", "Easy"], ["lru-cache", "LRU Cache", "Medium"], ["merge-k-sorted-lists", "Merge k Sorted Lists", "Hard"], ["number-of-islands", "Number of Islands", "Medium"], ["valid-parentheses", "Valid Parentheses", "Easy"], ["coin-change", "Coin Change", "Medium"], ["trapping-rain-water", "Trapping Rain Water", "Hard"], ["course-schedule", "Course Schedule", "Medium"], ["climbing-stairs", "Climbing Stairs", "Easy"]];
     const days = {}, s = {}, diffs = {};
     let total = 0;
     for (const d of allDays.filter((x) => x <= until)) {
-      const late = d > addDays(until, -40); // a clean recent run
-      if (late || rand() < 0.93) total += days[d] = 1 + Math.floor(rand() * rand() * 14);
-      if (late || rand() < 0.9) {
-        s[d] = Array.from({ length: 1 + Math.floor(rand() * rand() * 4) }, (_, i) => {
-          const [slug, title, diff] = probs[Math.floor(rand() * probs.length)];
-          diffs[slug] = diff;
-          return { slug, title, time: toUTC(d) / 1000 + 3600 * (10 + i) };
-        });
+      const run = d > addDays(until, -23);
+      if (run || r() < 0.92) total += days[d] = 1 + Math.floor(r() * r() * 12);
+      if ((run && d !== until) || r() < 0.85) {
+        const [slug, title, diff] = probs[Math.floor(r() * probs.length)];
+        diffs[slug] = diff;
+        s[d] = [{ slug, title, time: toUTC(d) / 1000 + 50000 }];
       }
     }
     return { github: { days, total }, leetcode: { solved: s, difficulty: diffs, profile: { totalSolved: 412, easy: 160, medium: 210, hard: 42, ranking: 184220 } } };
   }
 
-  renderHero();
-  renderClock();
-  renderBoard("both");
+  renderCalendar();
   renderFigures();
-  renderLower();
-  setInterval(renderClock, 30_000);
-
-  // on small screens, bring today into view
-  const sc = $("scroller"), t = sc.querySelector(".c.today");
-  if (t && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = t.offsetLeft - sc.clientWidth / 2;
+  renderHeatmaps();
+  renderTables();
+  renderLeft();
+  setInterval(renderLeft, 30_000);
 })();
+}

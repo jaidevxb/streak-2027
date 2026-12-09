@@ -4,79 +4,72 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Streak 2027</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 2h12L2 14z' fill='%233fb950'/><path d='M14 2v12H2z' fill='%23ffa116'/></svg>" />
+  <meta name="description" content="A 2027 wall calendar crossed off in red marker: one stroke for a GitHub commit, one for a LeetCode problem, an X for a full day." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 13L13 3M3 3l10 10' stroke='%23e3261c' stroke-width='2.6' stroke-linecap='round'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || ""; } catch {}</script>
 </head>
 <body>
-  <main>
-    <nav class="top">
-      <div class="brand"><span class="mark"></span>streak<span class="slash">/</span><b id="year">2027</b></div>
-      <div class="top-right">
-        <div class="meta" id="synced"></div>
-        <div class="themes" id="themes" aria-label="Colour theme"></div>
-      </div>
-    </nav>
+  <header class="head band">
+    <div class="title">
+      <h1 id="year">2027</h1>
+      <p>One commit and one LeetCode problem, every day.</p>
+    </div>
 
-    <section class="hero">
-      <div class="hero-left">
-        <div class="eyebrow" id="eyebrow"></div>
-        <div class="num" id="hero-num">0</div>
-        <div class="caption" id="hero-caption"></div>
-        <div class="week" id="week"></div>
-      </div>
-      <div class="hero-right">
-        <div class="status" id="st-gh">
-          <span class="pip"></span>
-          <div class="st-body">
-            <div class="st-label">Commit</div>
-            <div class="st-value" id="st-gh-value"></div>
-            <div class="st-sub" id="st-gh-sub"></div>
-          </div>
-          <div class="st-mark" id="st-gh-mark"></div>
-        </div>
-        <div class="status" id="st-lc">
-          <span class="pip"></span>
-          <div class="st-body">
-            <div class="st-label">LeetCode</div>
-            <div class="st-value" id="st-lc-value"></div>
-            <div class="st-sub" id="st-lc-sub"></div>
-          </div>
-          <div class="st-mark" id="st-lc-mark"></div>
-        </div>
-        <div class="clock" id="clock"></div>
-      </div>
-    </section>
+    <div class="streak" id="streak"></div>
 
-    <section class="board">
-      <div class="board-head">
-        <div class="tabs" id="tabs">
-          <button data-mode="both" class="on">Both</button>
-          <button data-mode="gh">GitHub</button>
-          <button data-mode="lc">LeetCode</button>
-        </div>
-        <div class="legend" id="legend"></div>
-      </div>
-      <div class="scroller" id="scroller"><div id="hm"></div></div>
-      <div class="figures" id="figures"></div>
-    </section>
+    <div class="today" id="today">
+      <h2 id="today-date"></h2>
+      <ul>
+        <li id="t-gh"><span class="box"></span><b>Commit</b><span class="v"></span></li>
+        <li id="t-lc"><span class="box"></span><b>LeetCode</b><span class="v"></span></li>
+      </ul>
+      <p class="left" id="left"></p>
+    </div>
+  </header>
 
-    <section class="lower">
-      <div>
-        <h2>Recent solves</h2>
-        <ol class="solves" id="solves"></ol>
-      </div>
-      <div>
-        <h2>Difficulty this year</h2>
-        <div id="bar"></div>
-        <h2 class="mt">All-time on LeetCode</h2>
-        <div class="profile" id="profile"></div>
-      </div>
-    </section>
-  </main>
+  <section class="band cal-band">
+    <div class="key">
+      <span><svg viewBox="0 0 40 40"><path d="M9 32 L32 8" /></svg>commit</span>
+      <span><svg viewBox="0 0 40 40"><path d="M8 8 L32 32" /></svg>problem</span>
+      <span><svg viewBox="0 0 40 40"><path d="M9 32 L32 8" /><path d="M8 8 L32 32" /></svg>both</span>
+      <span class="sync" id="synced"></span>
+    </div>
+    <div class="cal" id="cal"></div>
+  </section>
+
+  <section class="band figures" id="figures"></section>
+
+  <section class="band heat">
+    <div class="heat-row">
+      <h2>GitHub contributions per day</h2>
+      <div class="scroll"><div class="hm" id="hm-gh"></div></div>
+    </div>
+    <div class="heat-row">
+      <h2>LeetCode problems per day</h2>
+      <div class="scroll"><div class="hm" id="hm-lc"></div></div>
+    </div>
+    <div class="heat-key">
+      <span>Less</span><i class="c g0"></i><i class="c g1"></i><i class="c g2"></i><i class="c g3"></i><i class="c g4"></i>
+      <span class="gap">and</span><i class="c r1"></i><i class="c r2"></i><i class="c r3"></i><i class="c r4"></i><span>More</span>
+    </div>
+  </section>
+
+  <section class="band lower">
+    <div>
+      <h2>Solved lately</h2>
+      <table class="solves">
+        <tbody id="solves"></tbody>
+      </table>
+    </div>
+    <div>
+      <h2>LeetCode totals</h2>
+      <table class="totals" id="totals"></table>
+    </div>
+  </section>
+
   <div class="tip" id="tip" hidden></div>
   <script src="app.js"></script>
 </body>
